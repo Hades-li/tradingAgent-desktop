@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   ModelListError,
+  isLocalNetworkDenial,
+  isLocalNetworkHost,
   listEndpointModels,
   modelsUrl,
   parseModelIds,
@@ -49,5 +51,37 @@ describe('listEndpointModels', () => {
       reason: 'http',
       status: 401
     })
+  })
+})
+
+describe('local network denial', () => {
+  const unreachable = Object.assign(new TypeError('fetch failed'), {
+    cause: Object.assign(new Error('connect EHOSTUNREACH'), { code: 'EHOSTUNREACH' })
+  })
+
+  it('recognizes LAN hosts', () => {
+    for (const host of ['192.168.254.172', '10.0.0.2', '172.20.1.1', '169.254.1.1', 'nas.local', '[fd00::1]']) {
+      expect(isLocalNetworkHost(host)).toBe(true)
+    }
+    for (const host of ['172.32.0.1', '8.8.8.8', 'localhost', '127.0.0.1', 'api.openai.com']) {
+      expect(isLocalNetworkHost(host)).toBe(false)
+    }
+  })
+
+  it('flags EHOSTUNREACH to a LAN host on macOS only', () => {
+    const url = 'http://192.168.254.172:8317/v1/models'
+    expect(isLocalNetworkDenial(unreachable, url, 'darwin')).toBe(true)
+    expect(isLocalNetworkDenial(unreachable, url, 'win32')).toBe(false)
+    expect(isLocalNetworkDenial(unreachable, 'https://api.example.com/v1/models', 'darwin')).toBe(false)
+  })
+
+  it('maps the denial to a localNetwork error and names other causes', async () => {
+    const failing = vi.fn().mockRejectedValue(unreachable)
+    await expect(listEndpointModels('http://192.168.254.172:8317/v1', 'k', failing, 'darwin')).rejects.toThrow(
+      'localNetwork'
+    )
+    await expect(listEndpointModels('http://192.168.254.172:8317/v1', 'k', failing, 'linux')).rejects.toThrow(
+      'fetch failed (EHOSTUNREACH)'
+    )
   })
 })

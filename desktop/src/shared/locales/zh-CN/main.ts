@@ -27,5 +27,11 @@ export const main = {
   modelsNoEndpoint: '请先在“提供方与密钥”中填写自定义端点',
   modelsHttpError: '端点返回 HTTP {{status}}，请检查端点地址与 API 密钥',
   modelsBadResponse: '端点返回的模型列表格式无法识别',
-  modelsRequestFailed: '无法连接端点：{{message}}'
+  modelsRequestFailed: '无法连接端点：{{message}}',
+  modelsLocalNetworkDenied: '未获得本地网络访问权限',
+  localNetworkPromptMessage: 'TradingAgents 需要访问本地网络',
+  localNetworkPromptDetail:
+    '自定义端点位于局域网中，macOS 拦截了这次连接。点击“打开系统设置”后，在“隐私与安全”中进入“本地网络”，打开 TradingAgents 的开关，然后重新获取模型。',
+  localNetworkPromptOpenSettings: '打开系统设置',
+  localNetworkPromptCancel: '取消'
 } as const

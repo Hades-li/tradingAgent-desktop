@@ -19,6 +19,9 @@ electronLanguages:
   - zh-CN
 # dmg -> UDBZ, zip / nsis -> max level. Slower to build, smaller to download.
 compression: maximum
+# Gives the macOS main executable its own Mach-O UUID so Local Network privacy
+# recognizes the app instead of resolving it to com.github.Electron.
+afterPack: scripts/after-pack.mjs
 # The PyInstaller --onedir bundle is copied here by scripts/build-sidecar.sh
 # BEFORE electron-builder runs, so the app is signed as one unit. Signing the
 # sidecar afterwards invalidates the outer signature and arm64 refuses to launch.
@@ -40,6 +43,12 @@ mac:
   # Unsigned for now: PyInstaller and electron-builder both ad-hoc sign
   # (codesign -s -), which is what arm64 requires to execute at all.
   identity: null
+  # macOS 15+ gates LAN connections (a custom endpoint like http://192.168.x.x/v1)
+  # behind Local Network privacy. Without this string the packaged app is
+  # refused with EHOSTUNREACH; `pnpm dev` only works because it inherits the
+  # terminal's permission. Python runs as our child, so it shares the grant.
+  extendInfo:
+    NSLocalNetworkUsageDescription: TradingAgents connects to the model endpoints you configure on your local network, such as a self-hosted OpenAI-compatible server.
 win:
   target: nsis
   # Multi-size ICO (16-256px) so Explorer, the taskbar and the installer stay crisp.

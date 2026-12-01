@@ -9,7 +9,7 @@ import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { app, ipcMain, shell } from 'electron'
+import { BrowserWindow, app, dialog, ipcMain, shell } from 'electron'
 import type { OptionsPayload, RunRequest } from '@shared/protocol'
 import type { Settings } from '@shared/settings'
 import type { UpdateState } from '@shared/update'
@@ -62,7 +62,11 @@ async function fetchOptions(): Promise<OptionsPayload> {
  * provider's own env name, so the renderer can never aim an arbitrary key at
  * an arbitrary URL.
  */
-async function fetchEndpointModels(provider: string, backendUrl: string | null): Promise<string[]> {
+async function fetchEndpointModels(
+  provider: string,
+  backendUrl: string | null,
+  parent: BrowserWindow | null
+): Promise<string[]> {
   const t = mainT()
   try {
     const endpoint = resolveEndpoint(provider, backendUrl, process.env)
@@ -76,7 +80,48 @@ async function fetchEndpointModels(provider: string, backendUrl: string | null):
     if (error.reason === 'http') throw new Error(t('modelsHttpError', { status: error.status ?? 0 }))
     if (error.reason === 'noEndpoint') throw new Error(t('modelsNoEndpoint'))
     if (error.reason === 'unsupported') throw new Error(t('modelsUnsupported'))
+    if (error.reason === 'localNetwork') {
+      void promptLocalNetworkAccess(parent)
+      throw new Error(t('modelsLocalNetworkDenied'))
+    }
     throw new Error(t('modelsBadResponse'))
+  }
+}
+
+/**
+ * System Settings > Privacy & Security. macOS 27 registers no anchor for the
+ * Local Network pane, so this lands on the Privacy & Security overview, where
+ * Local Network is one click away; the dialog text says so.
+ */
+const LOCAL_NETWORK_SETTINGS_URL = 'x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork'
+
+let localNetworkPromptOpen = false
+
+/**
+ * macOS asks for Local Network access once per app and never again, so after a
+ * denial (or an update that only now declares the permission) the only way
+ * back is System Settings. One dialog at a time: a key save and a manual
+ * refresh can both hit the denial together.
+ */
+async function promptLocalNetworkAccess(parent: BrowserWindow | null): Promise<void> {
+  if (localNetworkPromptOpen) return
+  localNetworkPromptOpen = true
+  try {
+    const t = mainT()
+    const options = {
+      type: 'warning' as const,
+      message: t('localNetworkPromptMessage'),
+      detail: t('localNetworkPromptDetail'),
+      buttons: [t('localNetworkPromptOpenSettings'), t('localNetworkPromptCancel')],
+      defaultId: 0,
+      cancelId: 1
+    }
+    const { response } = parent
+      ? await dialog.showMessageBox(parent, options)
+      : await dialog.showMessageBox(options)
+    if (response === 0) await shell.openExternal(LOCAL_NETWORK_SETTINGS_URL)
+  } finally {
+    localNetworkPromptOpen = false
   }
 }
 
@@ -92,8 +137,8 @@ export function registerIpcHandlers(
     return saved
   })
   ipcMain.handle('settings:options', () => fetchOptions())
-  ipcMain.handle('models:list', (_event, provider: string, backendUrl: string | null) =>
-    fetchEndpointModels(provider, backendUrl)
+  ipcMain.handle('models:list', (event, provider: string, backendUrl: string | null) =>
+    fetchEndpointModels(provider, backendUrl, BrowserWindow.fromWebContents(event.sender))
   )
 
   ipcMain.handle('keys:status', (_event, names: string[]) => keyStatus(names))

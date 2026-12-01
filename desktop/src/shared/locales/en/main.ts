@@ -27,5 +27,11 @@ export const main = {
   modelsNoEndpoint: 'Enter a custom endpoint under Provider & keys first',
   modelsHttpError: 'The endpoint responded with HTTP {{status}}; check its URL and API key',
   modelsBadResponse: 'The endpoint returned a model list in an unrecognized format',
-  modelsRequestFailed: 'Could not reach the endpoint: {{message}}'
+  modelsRequestFailed: 'Could not reach the endpoint: {{message}}',
+  modelsLocalNetworkDenied: 'Local Network access is not allowed',
+  localNetworkPromptMessage: 'TradingAgents needs Local Network access',
+  localNetworkPromptDetail:
+    'Your custom endpoint is on the local network, and macOS blocked the connection. Click Open System Settings, choose Local Network under Privacy & Security, turn on TradingAgents, then fetch the models again.',
+  localNetworkPromptOpenSettings: 'Open System Settings',
+  localNetworkPromptCancel: 'Cancel'
 }
