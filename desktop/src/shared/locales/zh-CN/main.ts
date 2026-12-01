@@ -1,7 +1,7 @@
 export const main = {
+  vaultKeyInvalid: '密钥库主密钥文件已损坏：{{file}}。删除该文件和 keys.enc.json 后重新录入密钥',
   engineNotFound: '未找到分析引擎：{{binary}}。请先运行 scripts/build-sidecar.sh。',
   engineNoOptions: '分析引擎没有返回选项数据',
-  keychainUnavailable: '系统钥匙串不可用，无法安全保存密钥',
   engineStartFailed: '无法启动分析引擎：{{message}}',
   updateHttpError: '更新服务器返回 HTTP {{status}}',
   updateBadManifest: '更新信息格式不正确',

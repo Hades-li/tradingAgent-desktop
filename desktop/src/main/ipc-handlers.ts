@@ -15,7 +15,7 @@ import type { Settings } from '@shared/settings'
 import type { UpdateState } from '@shared/update'
 import { parseEngineReply } from './engine-reply'
 import { buildRunConfig, buildSpawnEnv } from './env-builder'
-import { clearKey, decryptAll, keyStatus, setKey } from './keychain'
+import { clearKey, decryptAll, keyStatus, resolveKey, setKey } from './keychain'
 import { resolveSidecar, sidecarCwd } from './python-bridge'
 import { mainT } from './i18n'
 import { ENDPOINT_KEY_ENV, ModelListError, listEndpointModels, resolveEndpoint } from './model-list'
@@ -67,7 +67,7 @@ async function fetchEndpointModels(provider: string, backendUrl: string | null):
   try {
     const endpoint = resolveEndpoint(provider, backendUrl, process.env)
     const keyEnv = ENDPOINT_KEY_ENV[provider]
-    const apiKey = keyEnv ? (decryptAll()[keyEnv] ?? process.env[keyEnv]) : undefined
+    const apiKey = keyEnv ? resolveKey(keyEnv) : undefined
     return await listEndpointModels(endpoint, apiKey)
   } catch (error) {
     if (!(error instanceof ModelListError)) {

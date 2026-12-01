@@ -20,11 +20,13 @@ export const settings = {
   keys: {
     title: 'API 密钥',
     description:
-      '密钥经系统钥匙串加密存储，仅在启动分析子进程时注入其环境变量；既不写入 .env，也不会回传到界面层。',
+      '密钥以 AES-256-GCM 加密保存在应用数据目录中（不使用系统钥匙串），仅在启动分析子进程时注入其环境变量；既不写入 .env，也不会回传到界面层。',
     placeholder: '粘贴新密钥',
     replaceHint: '粘贴新密钥可替换',
     save: '保存',
     clear: '清除',
+    pending: '有未保存的新密钥，点击“保存”或按回车生效',
+    saveFailed: 'API 密钥保存失败，请查看密钥栏下方的错误',
     state: {
       stored: '已保存',
       env: '已配置（来自 .env）',

@@ -60,9 +60,9 @@ const LANGUAGES = [
 export function SettingsView(): React.JSX.Element {
   const { t } = useTranslation('settings')
   const { t: tCommon } = useTranslation('common')
-  const { settings, options, keyStatus, optionsError, update, save, setKey, clearKey } =
-    useSettingsStore()
+  const { settings, options, keyStatus, optionsError, update, save } = useSettingsStore()
   const [saved, setSaved] = useState(false)
+  const [saveFailed, setSaveFailed] = useState(false)
 
   const showEndpoint = CUSTOM_ENDPOINT_PROVIDERS.includes(settings.llmProvider)
   const activeProvider = options?.providers.find((item) => item.id === settings.llmProvider)
@@ -155,8 +155,6 @@ export function SettingsView(): React.JSX.Element {
                     provider={activeProvider.id}
                     envName={activeProvider.apiKeyEnv}
                     state={keyStatus[activeProvider.apiKeyEnv] ?? 'missing'}
-                    onSave={setKey}
-                    onClear={clearKey}
                   />
                 )}
                 <FieldSeparator />
@@ -385,14 +383,16 @@ export function SettingsView(): React.JSX.Element {
       <div className="flex items-center gap-3 border-t px-4 py-2">
         <Button
           onClick={() => {
-            void save()
-            setSaved(true)
+            void save().then((ok) => {
+              setSaveFailed(!ok)
+              setSaved(ok)
+            })
           }}
         >
           {t('save')}
         </Button>
-        <span className="text-muted-foreground text-sm">
-          {saved ? t('savedHint') : t('unsavedHint')}
+        <span className={saveFailed ? 'text-destructive text-sm' : 'text-muted-foreground text-sm'}>
+          {saveFailed ? t('keys.saveFailed') : saved ? t('savedHint') : t('unsavedHint')}
         </span>
       </div>
     </Tabs>
@@ -691,22 +691,24 @@ const MASKED_KEY = '••••••••••••••••'
 function KeyField({
   provider,
   envName,
-  state,
-  onSave,
-  onClear
+  state
 }: {
   provider: string
   envName: string
   state: 'stored' | 'env' | 'missing'
-  onSave: (name: string, value: string) => Promise<void>
-  onClear: (name: string) => Promise<void>
 }): React.JSX.Element {
-  const [draft, setDraft] = useState('')
   const { t } = useTranslation('settings')
+  const draft = useSettingsStore((store) => store.keyDrafts[envName] ?? '')
+  const error = useSettingsStore((store) => store.keyErrors[envName])
+  const { setKeyDraft, setKey, clearKey } = useSettingsStore()
   const hasKey = state !== 'missing'
+  const pending = draft.trim().length > 0
+  const submit = (): void => {
+    if (pending) void setKey(envName, draft)
+  }
 
   return (
-    <Field>
+    <Field data-invalid={error ? true : undefined}>
       <FieldLabel htmlFor="api-key">{t('keys.title')}</FieldLabel>
       <InputGroup>
         <InputGroupInput
@@ -716,22 +718,20 @@ function KeyField({
           value={draft}
           placeholder={hasKey ? MASKED_KEY : t('keys.placeholder')}
           aria-label={`${provider} API key`}
-          onChange={(event) => setDraft(event.target.value)}
+          aria-invalid={error ? true : undefined}
+          onChange={(event) => setKeyDraft(envName, event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') submit()
+          }}
         />
         <InputGroupAddon align="inline-end">
-          <InputGroupButton
-            disabled={!draft}
-            onClick={() => {
-              void onSave(envName, draft)
-              setDraft('')
-            }}
-          >
+          <InputGroupButton disabled={!pending} onClick={submit}>
             {t('keys.save')}
           </InputGroupButton>
           <InputGroupButton
             variant="ghost"
             disabled={state !== 'stored'}
-            onClick={() => void onClear(envName)}
+            onClick={() => void clearKey(envName)}
           >
             {t('keys.clear')}
           </InputGroupButton>
@@ -739,8 +739,9 @@ function KeyField({
       </InputGroup>
       <FieldDescription>
         {envName} · {t(`keys.state.${state}`)}
-        {hasKey && ` · ${t('keys.replaceHint')}`}
+        {pending ? ` · ${t('keys.pending')}` : hasKey && ` · ${t('keys.replaceHint')}`}
       </FieldDescription>
+      {error && <FieldDescription className="text-destructive">{error}</FieldDescription>}
       <FieldDescription>{t('keys.description')}</FieldDescription>
     </Field>
   )

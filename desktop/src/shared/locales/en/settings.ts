@@ -20,11 +20,13 @@ export const settings = {
   keys: {
     title: 'API keys',
     description:
-      'Keys are encrypted by the system keychain and only injected into the environment of the analysis process at launch. They are never written to .env or sent back to the UI.',
+      'Keys are encrypted with AES-256-GCM in the app data folder (not the system keychain) and only injected into the environment of the analysis process at launch. They are never written to .env or sent back to the UI.',
     placeholder: 'Paste a new key',
     replaceHint: 'paste a new key to replace it',
     save: 'Save',
     clear: 'Clear',
+    pending: 'new key not saved yet — click Save or press Enter',
+    saveFailed: 'Failed to save the API key; see the error under the key field',
     state: {
       stored: 'Saved',
       env: 'Configured (from .env)',
